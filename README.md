@@ -35,6 +35,13 @@ Open http://localhost:8787. To use it from a phone on the same Wi-Fi, run `npm r
 
 People just pick a name, so anyone with the link can join or change check-offs. A rating is only sent back to the device that entered it until the ceremony starts.
 
-## Not done yet
+## Putting changes online
 
-Deployment. `wrangler.jsonc` has a placeholder database id. Movie posters are not included either.
+Live at https://oscar-tracker.oscar-tracker.workers.dev. Sign in once with `npx wrangler login`, then:
+
+```sh
+npx wrangler d1 migrations apply oscar-tracker --remote   # only when migrations/ changed
+npx wrangler deploy
+```
+
+Run these in a separate terminal from `npm run dev` or `npm run demo`, where each key is a shortcut.
