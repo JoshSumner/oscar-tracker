@@ -1,4 +1,4 @@
-import { hm, pct, paceText, filmPoints, filmCategories, currentSeason, countdown, progress, pace, categoryFilms, seenByAll } from './logic.js';
+import { hm, pct, paceText, filmPoints, rowCategories, currentSeason, countdown, progress, pace, categoryFilms, seenByAll } from './logic.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -13,7 +13,7 @@ store.set('device', device);
 
 let seasons, categories, season, films = [], data, clockOffset = 0;
 let me = store.get('me');
-const view = { sort: 'points', show: 'all', search: '', discuss: null };
+const view = { sort: 'points', show: 'all', category: 'all', search: '', discuss: null };
 const now = () => new Date(Date.now() + clockOffset);
 
 async function api(name, body) {
@@ -59,18 +59,31 @@ function face(p) {
 }
 const wins = f => data.revealed ? f.nominations.filter(n => n.won).length : 0;
 
-function filmRow(f, mine) {
+function categoryLine(f, chosen) {
+  if (!f.nominations.length) return '';
+  const { shown, more } = rowCategories(f, categories, chosen);
+  const won = n => data.revealed && n.won;
+  const label = c => f.nominations.some(n => n.category === c.id && won(n)) ? `<span class="gold">${esc(c.name)} (won)</span>` : esc(c.name);
+  // The filtered category gets its own line with its nominees; only the actual winner is marked.
+  const main = shown.find(c => c.id === chosen), rest = shown.filter(c => c !== main);
+  const people = main ? f.nominations.filter(n => n.category === main.id && n.who) : [];
+  const lead = !main ? '' : `<span class="in"><strong>${people.length ? `${esc(main.name)}:</strong> ${people.map(n => won(n) ? `<span class="gold">${esc(n.who)} (won)</span>` : esc(n.who)).join(', ')}` : `${label(main)}</strong>`}</span>`;
+  const others = [...rest.map(label), ...(more ? [`<span class="more">+${more} more</span>`] : [])].join(', ');
+  return `${lead}${others ? `<span class="in">${main ? 'Also ' : ''}${others}</span>` : ''}`;
+}
+
+function filmRow(f, mine, chosen) {
   const who = friends().filter(p => data.watches.some(w => w.person === p.id && w.film === f.id));
   const n = f.nominations.length, won = wins(f);
   return `<li class="film">
     <button class="check" type="button" data-watch="${f.id}" aria-pressed="${mine.has(f.id)}" aria-label="Watched ${esc(f.title)}"><i aria-hidden="true">✓</i></button>
     <button class="open" type="button" data-film="${f.id}">
       <span><span class="name">${esc(f.title)}</span>
-      <span class="meta"><span class="time">${f.runtime ? hm(f.runtime) : 'Length unknown'}</span> · ${n ? `${n} nom${n > 1 ? 's' : ''}` : 'Extra'}${won ? ` · <span class="gold">${won} won</span>` : ''}${f.platform ? ` · ${esc(f.platform)}` : ''}</span></span>
+      <span class="meta"><span class="time">${f.runtime ? hm(f.runtime) : 'Length unknown'}</span> · ${n ? `${n} nom${n > 1 ? 's' : ''}` : 'Extra'}${won ? ` · <span class="gold">${won} won</span>` : ''}${f.platform ? ` · ${esc(f.platform)}` : ''}</span>${categoryLine(f, chosen)}</span>
       <span class="faces">${who.map(face).join('')}</span>
     </button></li>`;
 }
-const filmList = (list, mine) => `<ul class="films">${list.map(f => filmRow(f, mine)).join('')}</ul>`;
+const filmList = (list, mine, chosen) => `<ul class="films">${list.map(f => filmRow(f, mine, chosen)).join('')}</ul>`;
 const waiting = () => `<p class="empty">Nominees are announced ${new Date(season.nominations).toLocaleDateString([], { month: 'long', day: 'numeric' })}. The films will show up here after that.</p>`;
 
 const screens = {
@@ -103,6 +116,7 @@ const screens = {
     if (!films.length) return waiting();
     return `<h1 class="sr">Films</h1><div class="controls">
       <input id="search" type="search" placeholder="Search films" aria-label="Search films" value="${esc(view.search)}">
+      <select id="category" aria-label="Category"><option value="all">All categories</option>${categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
       <select id="show" aria-label="Show"><option value="all">All films</option><option value="unseen">Not watched</option><option value="seen">Watched</option></select>
       <select id="sort" aria-label="Sort by"><option value="points">Most points</option><option value="noms">Most nominations</option><option value="short">Shortest</option><option value="long">Longest</option><option value="title">Title</option></select>
       </div><div id="results">${results()}</div>`;
@@ -123,7 +137,7 @@ const screens = {
     return `<h1 class="sr">Categories</h1>${categories.map(c => {
       const list = categoryFilms(films, c.id);
       return `<details data-cat="${c.id}"><summary><strong>${esc(c.name)}</strong><span class="soft">${c.points} pt${c.points > 1 ? 's' : ''}</span>
-        <span class="cats">${sets.map(([p, s]) => { const n = list.filter(f => s.has(f.id)).length; return `<span class="${n === list.length ? 'done' : ''}">${face(p)}${pct(n, list.length)}%</span>`; }).join('')}</span></summary>${filmList(list, mine)}</details>`;
+        <span class="cats">${sets.map(([p, s]) => { const n = list.filter(f => s.has(f.id)).length; return `<span class="${n === list.length ? 'done' : ''}">${face(p)}${pct(n, list.length)}%</span>`; }).join('')}</span></summary>${filmList(list, mine, c.id)}</details>`;
     }).join('')}`;
   }
 };
@@ -134,9 +148,9 @@ function results() {
     points: (a, b) => b.points - a.points, noms: (a, b) => b.nominations.length - a.nominations.length,
     short: (a, b) => (a.runtime || 1e9) - (b.runtime || 1e9), long: (a, b) => (b.runtime || 0) - (a.runtime || 0), title: () => 0
   }[view.sort];
-  const list = films.filter(f => (view.show === 'all' || mine.has(f.id) === (view.show === 'seen')) && f.title.toLowerCase().includes(q))
+  const list = films.filter(f => (view.show === 'all' || mine.has(f.id) === (view.show === 'seen')) && (view.category === 'all' || f.nominations.some(n => n.category === view.category)) && f.title.toLowerCase().includes(q))
     .sort((a, b) => order(a, b) || a.title.localeCompare(b.title));
-  return list.length ? filmList(list, mine) : '<p class="empty">No films match.</p>';
+  return list.length ? filmList(list, mine, view.category) : '<p class="empty">No films match.</p>';
 }
 
 function join() {
@@ -158,7 +172,7 @@ function render() {
   $('#me').hidden = !self;
   $('#me').innerHTML = self ? face(self) : '';
   $('#main').innerHTML = self ? screens[tab]() : join();
-  if ($('#sort')) { $('#sort').value = view.sort; $('#show').value = view.show; }
+  if ($('#sort')) { $('#sort').value = view.sort; $('#show').value = view.show; $('#category').value = view.category; }
   open.forEach(c => { const d = document.querySelector(`details[data-cat="${c}"]`); if (d) d.open = true; });
   if (inMain) $('#main').querySelector(`[data-${key[0]}="${CSS.escape(key[1])}"]`)?.focus({ preventScroll: true });
   tick();
@@ -255,7 +269,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('input', e => { if (e.target.id === 'search') { view.search = e.target.value; $('#results').innerHTML = results(); } });
 document.addEventListener('change', e => {
   if (e.target.id === 'season') attempt(() => openSeason(Number(e.target.value)));
-  if (e.target.id === 'sort' || e.target.id === 'show') { view[e.target.id] = e.target.value; $('#results').innerHTML = results(); }
+  if (['sort', 'show', 'category'].includes(e.target.id)) { view[e.target.id] = e.target.value; $('#results').innerHTML = results(); }
   if (e.target.id === 'photo' && e.target.files[0]) once(async () => {
     await api('avatar', { user: me, avatar: await shrink(e.target.files[0]) }); await refresh(); render(); meSheet();
   });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { filmPoints, currentSeason, countdown, progress, pace, seenByAll, categoryFilms, hm, paceText } from '../public/logic.js';
+import { filmPoints, currentSeason, countdown, progress, pace, seenByAll, categoryFilms, hm, paceText, rowCategories } from '../public/logic.js';
 const read = p => JSON.parse(readFileSync(new URL(`../public/data/${p}.json`, import.meta.url)));
 const { films } = read('2026'), categories = read('categories'), seasons = read('seasons');
 const film = id => films.find(f => f.id === id);
@@ -39,4 +39,13 @@ test('discuss needs everyone to have seen it', () => {
 });
 test('pace reads naturally above and below one film a day', () => {
   assert.deepEqual([2, 0.9, 0.3, 1 / 23].map(paceText), ['2.0 films a day', '1 film a day', '1 film every 3 days', '1 film every 23 days']);
+});
+test('film rows put the chosen category first and count the rest', () => {
+  const ids = r => r.shown.map(c => c.id);
+  const top = rowCategories(film('sinners'), categories);
+  assert.deepEqual([ids(top), top.more], [['picture', 'director', 'actor', 'original'], 12]);
+  const sound = rowCategories(film('sinners'), categories, 'sound');
+  assert.deepEqual([ids(sound), sound.more], [['sound', 'picture', 'director', 'actor'], 12]);
+  assert.equal(rowCategories(film('one-battle-after-another'), categories).more, 8); // 12 distinct categories
+  assert.deepEqual(rowCategories({ nominations: [] }, categories), { shown: [], more: 0 });
 });

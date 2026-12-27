@@ -6,6 +6,15 @@ export const pct = (a, b) => b ? Math.floor(100 * a / b) : 0;
 
 // A film counts once per category, however many nominees it has there (same as the spreadsheet).
 export const filmCategories = film => [...new Set(film.nominations.map(n => n.category))];
+// What a film row shows: the chosen category first, then the highest-point ones, and how many are left over.
+export function rowCategories(film, categories, chosen = null, limit = 4) {
+  const ids = filmCategories(film);
+  const list = categories.filter(c => ids.includes(c.id))
+    .sort((a, b) => (b.id === chosen) - (a.id === chosen) || b.points - a.points);
+  // Never hide a single category behind "+1 more".
+  const shown = list.length <= limit + 1 ? list : list.slice(0, limit);
+  return { shown, more: list.length - shown.length };
+}
 export function filmPoints(film, categories) {
   const points = new Map(categories.map(c => [c.id, c.points]));
   return filmCategories(film).reduce((n, id) => n + points.get(id), 0);
