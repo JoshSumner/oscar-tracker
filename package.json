@@ -1,0 +1,13 @@
+{
+  "name": "oscar-tracker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "wrangler d1 migrations apply oscar-tracker --local",
+    "dev": "wrangler dev --port 8787",
+    "demo": "wrangler dev --port 8787 --var NOW:2026-02-20T18:00:00Z",
+    "import": "node scripts/import_nominees.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}

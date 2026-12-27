@@ -1,0 +1,15 @@
+{
+  "name": "oscar-tracker",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "oscar-tracker",
+      // Placeholder: replace with the real id from `wrangler d1 create oscar-tracker` before deploying.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

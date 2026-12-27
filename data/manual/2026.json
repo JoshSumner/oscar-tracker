@@ -1,0 +1,38 @@
+{
+ "films": {
+  "butchers-stain": {
+   "runtime": 26
+  },
+  "butterfly": {
+   "runtime": 15
+  },
+  "diane-warren-relentless": {
+   "runtime": 91
+  },
+  "children-no-more-were-and-are-gone": {
+   "runtime": 36
+  },
+  "sinners": {
+   "platform": "Prime"
+  },
+  "frankenstein": {
+   "platform": "Netflix"
+  },
+  "train-dreams": {
+   "platform": "Netflix"
+  },
+  "kpop-demon-hunters": {
+   "platform": "Netflix"
+  },
+  "bugonia": {
+   "platform": "Peacock / Plex"
+  }
+ },
+ "extras": [
+  {
+   "title": "Hallowed Grounds: The Story of Augusta National",
+   "runtime": 12,
+   "platform": "YouTube"
+  }
+ ]
+}
